@@ -1,4 +1,4 @@
-import { isPaperStyle, type PaperStyle } from "@/lib/notebook/paperLayout";
+import { isPaperInk, isPaperStyle, PAPER_INKS, type PaperInk, type PaperStyle } from "@/lib/notebook/paperLayout";
 
 export const PRESETS = [
   { id: "kalam", name: "Kalam", family: "Kalam", description: "Student handwriting" },
@@ -9,17 +9,11 @@ export const PRESETS = [
   { id: "architects", name: "Architects Daughter", family: "Architects Daughter", description: "Technical notes" },
 ] as const;
 
-export const INKS = [
-  { id: "graphite", name: "Graphite", color: "#312720" },
-  { id: "forest", name: "Forest", color: "#32523c" },
-  { id: "sepia", name: "Sepia", color: "#734632" },
-  { id: "blue", name: "Blue ink", color: "#244b75" },
-] as const;
-
 export interface HandwritingPreferences {
   mode: "typed" | "handwritten";
   fontId: string;
-  ink: typeof INKS[number]["id"];
+  /** Pen color saved by older versions of NexNote. */
+  ink?: PaperInk;
   size: number;
   spacing: number;
   /** Paper choice saved by older versions of NexNote. */
@@ -27,7 +21,7 @@ export interface HandwritingPreferences {
 }
 
 export const DEFAULT_HANDWRITING: HandwritingPreferences = {
-  mode: "typed", fontId: "kalam", ink: "graphite", size: 21, spacing: 1.55,
+  mode: "typed", fontId: "kalam", size: 21, spacing: 1.55,
 };
 
 const DEFAULT_STYLE_KEY = "nexnote_next_page_handwriting";
@@ -46,7 +40,7 @@ export function parseNewPageStyle(raw: string): HandwritingPreferences | undefin
   try {
     const style = JSON.parse(raw) as HandwritingPreferences;
     if ((style.mode === "typed" || style.mode === "handwritten") && typeof style.fontId === "string" &&
-      INKS.some(({ id }) => id === style.ink) &&
+      (style.ink === undefined || isPaperInk(style.ink)) &&
       typeof style.size === "number" && style.size >= 15 && style.size <= 32 &&
       typeof style.spacing === "number" && style.spacing >= 1.2 && style.spacing <= 2.2) {
       if (style.paper !== undefined && !isPaperStyle(style.paper)) delete style.paper;
@@ -63,7 +57,7 @@ export function handwritingVariables(preferences: HandwritingPreferences, person
   const family = personalFamily ?? presetFamily(preferences.fontId) ?? "Caveat Variable";
   return {
     "--nx-font": `"${family}", "Caveat Variable", var(--font-heading), serif`,
-    "--nx-ink": INKS.find(({ id }) => id === preferences.ink)?.color ?? INKS[0].color,
+    "--nx-ink": PAPER_INKS.find(({ id }) => id === preferences.ink)?.color ?? "#312720",
     "--nx-size": `${preferences.size}px`,
     "--nx-line": String(preferences.spacing),
   };

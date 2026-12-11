@@ -38,6 +38,8 @@
   --nb-radius: 3px 8px 8px 3px;
   --nb-shadow: 0 2px #f7eddf, 0 3px #cfc2b1, 0 5px #f5ebdc, 0 6px #d8c8b6, 0 18px 42px #4934231c;
   --paper-ink: #312720;
+  --paper-binding-hole: #9a856654;
+  --paper-binding-edge: #f7ebd8;
   --ink-soft: #57483d;
   --folio: #765e50;
   --wash: #f2ebde;
@@ -254,7 +256,7 @@
 
 .studio .notebook-spiral {
   width: 1.6rem;
-  background: radial-gradient(circle at center, #9a856654 0 3px, #f7ebd8 3.5px 4px, transparent 4.5px) 0 1rem / 100% 3rem repeat-y;
+  background: radial-gradient(circle at center, var(--paper-binding-hole) 0 3px, var(--paper-binding-edge) 3.5px 4px, transparent 4.5px) 0 1rem / 100% 3rem repeat-y;
   border: 0;
 }
 
@@ -290,7 +292,7 @@
 
 .studio-question span {
   margin-right: .3em;
-  color: #855443;
+  color: var(--paper-question-label, #855443);
   font-weight: 650;
 }
 

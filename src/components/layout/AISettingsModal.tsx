@@ -111,7 +111,7 @@ function AISettingsModalContent({ onClose }: { onClose: () => void }) {
             <Key className="w-4 h-4 text-emerald-400 flex-shrink-0 mt-0.5" />
             <div className="flex-1 min-w-0">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold">Google Gemini 2.0 / 1.5</span>
+                <span className="text-xs font-semibold">Google Gemini</span>
                 <span className="text-[10px] bg-emerald-500/20 text-emerald-300 px-2 py-0.5 rounded-full font-medium">
                   Free Tier Available
                 </span>
@@ -135,7 +135,7 @@ function AISettingsModalContent({ onClose }: { onClose: () => void }) {
               <div className="flex items-center justify-between">
                 <span className="text-xs font-semibold">Anthropic Claude</span>
                 <span className="text-[10px] bg-purple-500/20 text-purple-300 px-2 py-0.5 rounded-full font-medium">
-                  Claude 3.7 / 3.5
+                  Claude Sonnet
                 </span>
               </div>
               <p className="text-[11px] text-slate-400 mt-0.5">

@@ -1,13 +1,13 @@
 "use client";
 
 import { Subject, AnswerMode } from "@/types/notebook";
-import { SUBJECTS, getSubjectInfo, detectSubject } from "@/lib/subjects";
+import { SUBJECTS } from "@/lib/subjects";
 import { readImageFile } from "@/lib/validation/images";
 import type { ImageMediaType } from "@/types/ai";
 import {
   PenLine, Paperclip, X, Loader2, Image as ImageIcon, Settings,
 } from "lucide-react";
-import { useState, useRef, useCallback, useMemo } from "react";
+import { useState, useRef, useCallback } from "react";
 import { AISettingsModal } from "./AISettingsModal";
 
 interface TopBarProps {
@@ -29,23 +29,13 @@ export function TopBar({
   const [settingsOpen, setSettingsOpen] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const detectedSubject = useMemo((): Subject | null => {
-    if (question.length < 10) return null;
-    const detected = detectSubject(question);
-    return detected !== "general" ? detected : null;
-  }, [question]);
-
   const handleSubmit = useCallback(() => {
     const q = question.trim();
     if (!q && !uploadedImage) return;
     if (isGenerating || !writingReady) return;
 
-    const subject = selectedSubject === "auto"
-      ? (detectedSubject ?? "general")
-      : selectedSubject;
-
-    onGenerate(q || "Analyze this image", subject, selectedMode, uploadedImage?.base64, uploadedImage?.mediaType);
-  }, [question, selectedSubject, selectedMode, detectedSubject, uploadedImage, isGenerating, writingReady, onGenerate]);
+    onGenerate(q || "Analyze this image", selectedSubject, selectedMode, uploadedImage?.base64, uploadedImage?.mediaType);
+  }, [question, selectedSubject, selectedMode, uploadedImage, isGenerating, writingReady, onGenerate]);
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
@@ -62,8 +52,6 @@ export function TopBar({
       .then(({ base64, mediaType }) => setUploadedImage({ base64, mediaType, name: file.name }))
       .catch((error: unknown) => alert(error instanceof Error ? error.message : "Image upload failed."));
   };
-
-  const detectedLabel = detectedSubject ? getSubjectInfo(detectedSubject).label : null;
 
   return (
     <div className="studio-compose no-print">
@@ -100,7 +88,7 @@ export function TopBar({
             value={selectedSubject}
             onChange={(event) => onSubjectChange(event.target.value as Subject)}
           >
-            <option value="auto">{detectedLabel ? `Auto · ${detectedLabel}` : "Auto subject"}</option>
+            <option value="auto">Auto subject</option>
             {SUBJECTS.map(({ id, label }) => <option key={id} value={id}>{label}</option>)}
           </select>
           <input

@@ -144,7 +144,14 @@ is not pushed to Git. Missing credentials and Groq API failures return an error.
 The AI layer is abstracted in `src/lib/ai/provider.ts`. Groq is the default,
 using its OpenAI-compatible endpoint through `src/lib/ai/openai.ts`. Image
 questions use the configured vision model and include the uploaded image.
-Responses are parsed as JSON and validated with Zod before rendering.
+The notebook engine asks the selected model for a question-specific answer, then
+validates its structure. Detailed modes and answers with visuals can receive a
+second review when time and provider limits allow. Direct numeric equations can
+be checked locally. Custom diagrams are drawn from validated shapes and labels.
+Live provider errors are shown in the app. Sample answers are available through
+the explicit demo action.
+Groq text generation can retry with its Qwen model when the primary GPT-OSS
+model reaches its rate limit or returns an unusable answer.
 
 Settings can explicitly select Groq, OpenAI, Gemini, or Anthropic. Groq uses the
 server key from `.envgroq`; it does not require a key in the browser. Legacy
@@ -169,7 +176,7 @@ Groq failures never silently substitute a demo answer.
 
 Open **Handwriting** (the pen icon) in the notebook toolbar. Pick typed mode, one of the six handwriting presets, or a personal font. Ink, size, and line spacing update the page immediately. **Save preferences** stores the writing settings for the current page. Saving from a blank page sets the defaults for new answers.
 
-Open **Page layout** in the toolbar to preview plain, ruled, wide ruled, dot grid, or graph paper with an optional notebook margin. Apply the layout to an existing page, or open a blank page to set the default for new pages. Guides follow the text baseline in questions, paragraphs, and lists on screen and in exports. Headings, equations, and diagrams have clear space.
+Open **Page layout** in the toolbar to choose Cream, White, Sand, Mist, or Sage paper and pair it with a pen color. For a practical notebook look, choose **White**, **Black** or **Blue**, and **Ruled** with the notebook margin on. Apply the layout to an existing page, or open a blank page to set the default for new pages. The paper and ink carry through to PNG and print/PDF. Guides follow the text baseline in questions, paragraphs, and lists.
 
 - **Import a font** accepts TTF and OTF files up to 5 MB. Give the profile a name and confirm you have permission to use the font.
 - **Upload handwriting sample** accepts a JPG, PNG, or scanned PDF of handwriting you already have. Click **Choose photo or PDF**, allow local processing, and click **Analyze handwriting**. NexScript corrects modest page tilt and uneven lighting, compares recognition passes, and estimates letter size per line so titles and body text can share one font. Review the characters marked **Check** and select alternate shapes where available. You can analyze another page of a PDF or add letters manually. Check **Use this handwriting for future answers** to apply the font when saving, or activate a saved font later from the **Handwriting library**. The sample stays in memory in your browser. The resulting font is saved to the database. Existing NexScript fonts use corrected size and baseline metrics when loaded. Separate letters generally give higher fidelity. Connected cursive often needs review, and missing characters use a fallback.

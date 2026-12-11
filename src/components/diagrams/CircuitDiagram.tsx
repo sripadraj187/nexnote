@@ -1,58 +1,62 @@
-export function CircuitDiagram() {
+const ink = "#3b342b";
+const current = "#355647";
+
+function SeriesLoop({ twoResistors }: { twoResistors: boolean }) {
+  const currentLabel = twoResistors ? "2 A" : "3 A";
   return (
-    <svg
-      viewBox="0 0 400 280"
-      xmlns="http://www.w3.org/2000/svg"
-      className="w-full max-w-sm mx-auto"
-      aria-label="KCL Circuit Junction Diagram"
-      role="img"
-    >
-      {/* Title */}
-      <text x="200" y="20" fontSize="12" fill="#1e3a8a" textAnchor="middle" fontFamily="Inter, sans-serif" fontWeight="700">
-        Example Circuit (KVL)
+    <>
+      <text x="210" y="22" textAnchor="middle" fontWeight="700">Closed series circuit</text>
+      <g fill="none" stroke={ink} strokeWidth="2" strokeLinejoin="round">
+        <path d="M 66 110 V 73 H 128 M 184 73 H 240" />
+        <rect x="128" y="63" width="56" height="20" />
+        {twoResistors
+          ? <><rect x="240" y="63" width="56" height="20" /><path d="M 296 73 H 354" /></>
+          : <path d="M 240 73 H 354" />}
+        <path d="M 354 73 V 164 H 66 V 128 M 48 110 H 84 M 56 128 H 76" />
+      </g>
+      <text x="156" y="56" textAnchor="middle">4 Ω</text>
+      {twoResistors && <text x="268" y="56" textAnchor="middle">2 Ω</text>}
+      <text x="38" y="113" textAnchor="end">+</text>
+      <text x="38" y="131" textAnchor="end">−</text>
+      <text x="91" y="124">12 V</text>
+      <path d="M 190 56 H 225 M 225 56 L 217 51 M 225 56 L 217 61" fill="none" stroke={current} strokeWidth="2" />
+      <text x="207" y="47" textAnchor="middle" fill={current}>{currentLabel}</text>
+      <text x="210" y="195" textAnchor="middle">
+        {twoResistors ? "12 V − (2 A)(4 Ω) − (2 A)(2 Ω) = 0" : "I = 12 V ÷ 4 Ω = 3 A"}
       </text>
+    </>
+  );
+}
 
-      {/* Battery */}
-      <rect x="30" y="100" width="16" height="80" rx="2" fill="#1e293b" />
-      <line x1="30" y1="100" x2="46" y2="100" stroke="#1e293b" strokeWidth="2" />
-      <line x1="30" y1="180" x2="46" y2="180" stroke="#1e293b" strokeWidth="2" />
-      <text x="14" y="148" fontSize="10" fill="#1e3a8a" textAnchor="middle" fontFamily="Inter, sans-serif">V</text>
-      <text x="38" y="90" fontSize="9" fill="#64748b" textAnchor="middle" fontFamily="Inter, sans-serif">+</text>
-      <text x="38" y="196" fontSize="9" fill="#64748b" textAnchor="middle" fontFamily="Inter, sans-serif">−</text>
+function CurrentJunction() {
+  return (
+    <>
+      <text x="210" y="22" textAnchor="middle" fontWeight="700">Current at a junction</text>
+      <g fill="none" stroke={ink} strokeWidth="2" strokeLinejoin="round">
+        <path d="M 72 105 H 210 L 348 52 M 210 105 L 348 158" />
+      </g>
+      <circle cx="210" cy="105" r="4" />
+      <g fill="none" stroke={current} strokeWidth="2">
+        <path d="M 90 91 H 170 M 170 91 L 160 85 M 170 91 L 160 97" />
+        <path d="M 238 77 L 317 46 M 317 46 L 305 45 M 317 46 L 309 55" />
+        <path d="M 238 133 L 317 164 M 317 164 L 309 155 M 317 164 L 305 165" />
+      </g>
+      <text x="128" y="82" fill={current} textAnchor="middle">5 A in</text>
+      <text x="273" y="51" fill={current} textAnchor="middle">3 A out</text>
+      <text x="269" y="165" fill={current} textAnchor="middle">2 A out</text>
+      <text x="210" y="195" textAnchor="middle">5 A enters and 3 A + 2 A leaves</text>
+    </>
+  );
+}
 
-      {/* Wires */}
-      {/* Top wire */}
-      <polyline points="38,100 38,60 200,60 340,60 340,100" fill="none" stroke="#1e3a8a" strokeWidth="2" />
-      {/* Bottom wire */}
-      <polyline points="38,180 38,220 200,220 340,220 340,180" fill="none" stroke="#1e3a8a" strokeWidth="2" />
-
-      {/* Resistor 1 (top-left) */}
-      <rect x="110" y="44" width="60" height="16" rx="3" fill="#fff" stroke="#f59e0b" strokeWidth="2" />
-      <text x="140" y="55" fontSize="9" fill="#92400e" textAnchor="middle" fontFamily="Inter, sans-serif" fontWeight="600">R₁</text>
-      <text x="140" y="38" fontSize="9" fill="#64748b" textAnchor="middle" fontFamily="Inter, sans-serif">4Ω</text>
-
-      {/* Resistor 2 (top-right) */}
-      <rect x="240" y="44" width="60" height="16" rx="3" fill="#fff" stroke="#f59e0b" strokeWidth="2" />
-      <text x="270" y="55" fontSize="9" fill="#92400e" textAnchor="middle" fontFamily="Inter, sans-serif" fontWeight="600">R₂</text>
-      <text x="270" y="38" fontSize="9" fill="#64748b" textAnchor="middle" fontFamily="Inter, sans-serif">2Ω</text>
-
-      {/* Current arrows */}
-      <text x="200" y="48" fontSize="20" fill="#4f46e5" textAnchor="middle">→</text>
-      <text x="200" y="48" fontSize="9" fill="#4f46e5" textAnchor="middle" dy="15" fontFamily="Inter, sans-serif" fontWeight="600">I = 2A</text>
-
-      {/* Junction nodes */}
-      <circle cx="200" cy="60" r="5" fill="#4f46e5" />
-      <circle cx="200" cy="220" r="5" fill="#4f46e5" />
-
-      {/* KVL equation */}
-      <rect x="70" y="115" width="260" height="50" rx="8" fill="#eff6ff" stroke="#93c5fd" strokeWidth="1.5" />
-      <text x="200" y="133" fontSize="10" fill="#1e3a8a" textAnchor="middle" fontFamily="Inter, sans-serif" fontWeight="600">KVL: V − IR₁ − IR₂ = 0</text>
-      <text x="200" y="150" fontSize="10" fill="#1e40af" textAnchor="middle" fontFamily="Inter, sans-serif">12 − 2(4) − 2(2) = 12 − 8 − 4 = 0 ✓</text>
-
-      {/* Labels */}
-      <text x="200" y="245" fontSize="10" fill="#64748b" textAnchor="middle" fontFamily="Inter, sans-serif" fontStyle="italic">
-        Sum of voltages around the closed loop = 0
-      </text>
+export function CircuitDiagram({ variant = "ohms" }: { variant?: "ohms" | "series" | "junction" | "laws" }) {
+  const junction = variant === "junction" || variant === "laws";
+  const height = variant === "laws" ? 446 : 216;
+  const label = variant === "laws" ? "Kirchhoff current and voltage law examples" : junction ? "Current at a junction" : "Closed series circuit";
+  return (
+    <svg viewBox={`0 0 420 ${height}`} className="w-full max-w-sm mx-auto" role="img" aria-label={label} xmlns="http://www.w3.org/2000/svg" fontFamily="system-ui, sans-serif" fontSize="13" fill={ink}>
+      {junction && <CurrentJunction />}
+      {variant !== "junction" && <g transform={junction ? "translate(0 230)" : undefined}><SeriesLoop twoResistors={variant !== "ohms"} /></g>}
     </svg>
   );
 }

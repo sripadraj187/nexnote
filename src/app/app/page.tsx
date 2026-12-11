@@ -32,7 +32,7 @@ import { HandwritingWizard } from "@/components/handwriting/HandwritingWizard";
 import { DEFAULT_HANDWRITING, handwritingVariables, parseNewPageStyle, readNewPageStyle, saveNewPageStyle, type HandwritingPreferences } from "@/lib/handwriting/preferences";
 import { usePersonalProfiles, type PersonalProfile } from "@/lib/handwriting/usePersonalProfiles";
 import type { FontProfile } from "@/lib/handwriting/fonts";
-import { parseNewPageLayout, readNewPageLayout, resolvePaperLayout, saveNewPageLayout, type PaperLayout } from "@/lib/notebook/paperLayout";
+import { parseNewPageLayout, readNewPageLayout, resolvePaperInk, resolvePaperLayout, saveNewPageLayout, type PaperLayout } from "@/lib/notebook/paperLayout";
 import "./nexscript.css";
 import "./paper.css";
 import { loadAISettings } from "@/components/layout/AISettingsModal";
@@ -102,6 +102,8 @@ export default function AppPage() {
     : newPageStyle, [newPageStyle, personalFonts.futureFontId]);
   const handwritingStyle = currentPage ? previewStyle : draftStyles[styleKey] ?? nextPageStyle;
   const writingPreferences = handwritingStyle ?? DEFAULT_HANDWRITING;
+  const paperInk = resolvePaperInk(visibleLayout, handwritingStyle?.ink);
+  const writingStyle = handwritingVariables({ ...writingPreferences, ink: paperInk }, personalFonts.family) as CSSProperties;
   const retryRequest: PendingGeneration | null = pendingGeneration ?? (currentPage ? {
     question: currentPage.question,
     subject: currentPage.subject,
@@ -119,15 +121,13 @@ export default function AppPage() {
       setActiveView("notebook");
       setIsSaved(false);
 
-      const resolvedSubject = subject === "auto" ? detectSubject(question) : subject;
-
       try {
         const res = await fetch("/api/generate", {
           method: "POST",
           headers: getAIHeaders(),
           body: JSON.stringify({
             question,
-            subject: resolvedSubject,
+            subject,
             answerMode: mode,
             imageBase64,
             imageMediaType,
@@ -210,6 +210,7 @@ export default function AppPage() {
       ...base,
       blocks: data.blocks,
       title: data.title || base.title,
+      answerMode: data.answerMode,
       updatedAt: new Date().toISOString(),
       isDemo: data.isDemo ?? base.isDemo,
     };
@@ -238,12 +239,15 @@ export default function AppPage() {
             studentAnswer: answerToVerify.trim(),
           }),
         });
-        if (!res.ok) throw new Error("Check answer failed");
+        if (!res.ok) {
+          const body = await res.json().catch(() => ({}));
+          throw new Error(body.error ?? "Could not check your answer. Please try again.");
+        }
         const data: AIResponse = await res.json();
         applyPageUpdate(currentPage, data);
       } catch (err) {
         console.error("Check answer failed:", err);
-        setError("Could not check your answer. Please try again.");
+        setError(err instanceof Error ? err.message : "Could not check your answer. Please try again.");
       } finally {
         setIsGenerating(false);
       }
@@ -277,13 +281,16 @@ export default function AppPage() {
           }),
         });
 
-        if (!res.ok) throw new Error("Follow-up failed");
+        if (!res.ok) {
+          const body = await res.json().catch(() => ({}));
+          throw new Error(body.error ?? "Follow-up action failed. Please try again.");
+        }
 
         const data: AIResponse = await res.json();
         applyPageUpdate(currentPage, data);
       } catch (err) {
         console.error("Follow-up failed:", err);
-        setError("Follow-up action failed. Please try again.");
+        setError(err instanceof Error ? err.message : "Follow-up action failed. Please try again.");
       } finally {
         setIsGenerating(false);
       }
@@ -524,9 +531,10 @@ export default function AppPage() {
     return (
       <div key={currentPage?.id ?? "new"} className="studio-reader flex-1 min-w-0 overflow-y-auto">
         <div className="studio-sheet" data-nx-mode={handwritingStyle?.mode}
-          data-paper-style={visibleLayout.style} data-paper-margin={visibleLayout.margin}
+          data-paper-style={visibleLayout.style} data-paper-margin={visibleLayout.margin} data-paper-theme={visibleLayout.theme}
+          data-paper-ink={visibleLayout.ink ?? (visibleLayout.theme !== "cream" ? paperInk : undefined)}
           data-nx-personal={Boolean(personalFonts.family)}
-          style={handwritingStyle ? handwritingVariables(handwritingStyle, personalFonts.family) as CSSProperties : undefined}>
+          style={writingStyle}>
           {personalFonts.fontError && !isGenerating && (
             <p className="nx-font-warning no-print" role="status">{personalFonts.fontError} This page is using a fallback font.</p>
           )}
@@ -546,11 +554,6 @@ export default function AppPage() {
                   retryRequest.handwriting,
                   retryRequest.layout
                 )
-              }
-              onDemo={() =>
-                retryRequest &&
-                handleDemoQuestion(retryRequest.question, retryRequest.subject, retryRequest.mode,
-                  retryRequest.layout, retryRequest.handwriting)
               }
             />
           ) : currentPage ? (
@@ -634,12 +637,12 @@ export default function AppPage() {
         {layoutDraft && <PaperSettings value={layoutDraft} onChange={setLayoutDraft}
           onApply={applyPaperLayout} onCancel={() => paperDrawer.current?.close()}
           hasPage={Boolean(currentPage)} handwritten={writingPreferences.mode === "handwritten"}
-          writingStyle={handwritingVariables(writingPreferences, personalFonts.family) as CSSProperties} />}
+          ink={paperInk} writingStyle={writingStyle} />}
       </NotebookDrawer>
       <NotebookDrawer ref={handwritingDrawer} title="NexScript" side="right" onClose={() => setFontWizard(undefined)}>
         {fontWizard ? <HandwritingWizard source={fontWizard.source} onCancel={() => setFontWizard(undefined)} onSave={saveWizardProfile} />
           : <HandwritingSettings key={styleKey} value={writingPreferences} onChange={updateHandwriting} saving={savingWriting}
-          onSave={saveHandwriting} notice={handwritingNotice} personalFamily={personalFonts.family}
+          onSave={saveHandwriting} notice={handwritingNotice} previewStyle={writingStyle} paperTheme={visibleLayout.theme}
           onUploadSample={() => setFontWizard({ privately: false, source: "sample" })}>
           <PersonalFonts store={personalFonts} fontId={writingPreferences.mode === "handwritten" ? writingPreferences.fontId : ""}
             futureFontId={futureFontId} onUseForFuture={changeFutureFont}
@@ -724,11 +727,9 @@ export default function AppPage() {
 function ErrorState({
   error,
   onRetry,
-  onDemo,
 }: {
   error: string;
   onRetry: () => void;
-  onDemo: () => void;
 }) {
   return (
     <div className="notebook-paper flex flex-col items-center justify-center min-h-96 text-center animate-fade-in">
@@ -744,13 +745,6 @@ function ErrorState({
         >
           <RefreshCw className="w-3.5 h-3.5" />
           Try Again
-        </button>
-        <button
-          type="button"
-          onClick={onDemo}
-          className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-sm font-medium transition-colors"
-        >
-          Use Demo Answer
         </button>
       </div>
     </div>

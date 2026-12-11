@@ -3,6 +3,7 @@
 // ============================================================
 
 import { z } from "zod";
+import { DiagramDrawingSchema } from "./diagram";
 
 // ── Base block schemas ───────────────────────────────────────
 
@@ -65,6 +66,10 @@ const DiagramBlockSchema = baseBlock.extend({
   diagramType: z.string(),
   title: z.string().optional(),
   description: z.string().optional(),
+  drawing: DiagramDrawingSchema.optional(),
+}).refine(({ diagramType, drawing }) => diagramType !== "custom" || drawing !== undefined, {
+  path: ["drawing"],
+  message: "A custom diagram needs a drawing",
 });
 
 const GraphBlockSchema = baseBlock.extend({
@@ -72,15 +77,24 @@ const GraphBlockSchema = baseBlock.extend({
   graphType: z.enum(["line", "bar", "scatter", "pie"]),
   title: z.string().optional(),
   data: z.object({
-    labels: z.array(z.string()).optional(),
+    labels: z.array(z.string()).max(100).optional(),
+    xLabel: z.string().max(80).optional(),
+    yLabel: z.string().max(80).optional(),
     datasets: z.array(
       z.object({
         label: z.string(),
-        data: z.array(z.number()),
+        data: z.array(z.number()).min(1).max(100),
+        xValues: z.array(z.number()).max(100).optional(),
         color: z.string().optional(),
+      }).refine(({ data, xValues }) => !xValues || xValues.length === data.length, {
+        path: ["xValues"], message: "Each y value needs one corresponding x value",
       })
-    ),
+    ).min(1).max(8),
   }),
+}).refine(({ graphType, data }) => graphType !== "pie" || (data.datasets.length === 1 &&
+  data.datasets[0].data.every((value) => value >= 0) && data.datasets[0].data.some((value) => value > 0)), {
+  path: ["data", "datasets"],
+  message: "A pie chart needs one nonnegative series with a positive total",
 });
 
 const FlowchartBlockSchema = baseBlock.extend({
@@ -192,6 +206,8 @@ const InnerBlockSchema = z.union([
   DefinitionBlockSchema,
   FormulaBlockSchema,
   TableBlockSchema,
+  DiagramBlockSchema,
+  GraphBlockSchema,
   CodeBlockSchema,
   CalloutBlockSchema,
   KeyTakeawayBlockSchema,

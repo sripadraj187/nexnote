@@ -6,7 +6,7 @@ import { getSubjectInfo } from "@/lib/subjects";
 import { useCallback, useRef } from "react";
 import { usePaperRules } from "./usePaperRules";
 import { Trash2, ChevronUp, ChevronDown, Copy, Plus, RefreshCw, CheckCircle2 } from "lucide-react";
-import { tryVerifyFromQuestion } from "@/lib/math/validate";
+import { checkNotebookRoots } from "@/lib/math/validate";
 
 interface NotebookPageProps {
   page: NotebookPageType;
@@ -18,7 +18,7 @@ export function NotebookPage({ page, onPageUpdate, isDemo }: NotebookPageProps) 
   const paper = useRef<HTMLDivElement>(null);
   usePaperRules(paper);
   const subjectInfo = getSubjectInfo(page.subject);
-  const mathCheck = page.subject === "mathematics" ? tryVerifyFromQuestion(page.question) : null;
+  const mathCheck = page.subject === "mathematics" ? checkNotebookRoots(page.question, page.blocks) : null;
   const contentBlocks = page.blocks
     .map((block, index) => ({ block, index }))
     .filter(({ block, index }) => index !== 0 || !repeatsPageTitle(block, page.title));
@@ -102,10 +102,10 @@ export function NotebookPage({ page, onPageUpdate, isDemo }: NotebookPageProps) 
           <p className="studio-question" data-paper-line><span>Question</span> {page.question}</p>
         </header>
 
-        {mathCheck?.verified && (
+        {mathCheck?.matches && (
           <div className="mb-4 flex items-center gap-2 text-xs text-green-700 bg-green-50 border border-green-200 rounded-lg px-3 py-2 no-print">
             <CheckCircle2 className="w-3.5 h-3.5 flex-shrink-0" />
-            <span>Math check: {mathCheck.message}</span>
+            <span>Final numeric roots checked against the equation.</span>
           </div>
         )}
 

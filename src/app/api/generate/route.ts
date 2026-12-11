@@ -4,7 +4,8 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { getAIProvider } from "@/lib/ai/provider";
-import { ProviderError } from "@/lib/ai/openai";
+import { ProviderError } from "@/lib/ai/model";
+import { generateNotebook } from "@/lib/ai/engine";
 import { GenerateRequest } from "@/types/ai";
 import { z } from "zod";
 import { MAX_IMAGE_UPLOAD_BYTES } from "@/lib/validation/images";
@@ -12,7 +13,7 @@ import { MAX_IMAGE_UPLOAD_BYTES } from "@/lib/validation/images";
 const MAX_IMAGE_BASE64_LENGTH = Math.ceil(MAX_IMAGE_UPLOAD_BYTES / 3) * 4;
 
 const RequestSchema = z.object({
-  question: z.string().min(1).max(10000),
+  question: z.string().trim().min(1).max(10000),
   subject: z.enum([
     "mathematics", "physics", "chemistry", "biology",
     "computer_science", "economics", "history", "general", "auto",
@@ -67,7 +68,7 @@ export async function POST(req: NextRequest) {
     const customKey = req.headers.get("x-api-key") || undefined;
 
     const provider = getAIProvider(customProvider, customKey);
-    const response = await provider.generate(request);
+    const response = await generateNotebook(provider, request, req.signal);
 
     return NextResponse.json(response);
   } catch (error) {

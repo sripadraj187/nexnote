@@ -1,113 +1,52 @@
-// ============================================================
-// NoteAI — Google Gemini AI Provider (REST API, no extra deps)
-// ============================================================
+import { type AIModel, type ModelRequest, ProviderError, providerConnectionError, providerHttpError } from "./model";
 
-import { AIProvider, GenerateRequest, AIResponse } from "@/types/ai";
-import { NotebookBlock } from "@/types/notebook";
-import { AIResponseSchema } from "@/lib/validation/schemas";
-import { buildSystemPrompt, buildUserPrompt } from "./prompts";
-import { generateAutonomousAnswer } from "./autonomousEngine";
+export class GeminiProvider implements AIModel {
+  readonly label = "Gemini";
 
-const DEFAULT_GEMINI_MODEL = "gemini-2.0-flash";
+  constructor(private readonly customKey?: string) {}
 
-export class GeminiProvider implements AIProvider {
-  private customKey?: string;
-
-  constructor(customKey?: string) {
-    this.customKey = customKey;
+  private getApiKey() {
+    return (this.customKey || process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY)?.trim();
   }
 
-  private getApiKey(): string | undefined {
-    return this.customKey || process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY;
-  }
+  isConfigured() { return Boolean(this.getApiKey()); }
 
-  isConfigured(): boolean {
-    const key = this.getApiKey();
-    return Boolean(key && key.trim().length > 0);
-  }
-
-  async generate(request: GenerateRequest): Promise<AIResponse> {
+  async complete(request: ModelRequest) {
     const apiKey = this.getApiKey();
-    if (!apiKey) {
-      return generateAutonomousAnswer(request);
-    }
-
-    const model = process.env.GEMINI_MODEL || DEFAULT_GEMINI_MODEL;
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
-
-    const parts: Array<{ text?: string; inlineData?: { mimeType: string; data: string } }> = [];
-
-    if (request.imageBase64) {
-      parts.push({
-        inlineData: {
-          mimeType: request.imageMediaType ?? "image/jpeg",
-          data: request.imageBase64,
-        },
-      });
-    }
-
-    parts.push({
-      text: `${buildSystemPrompt()}\n\n---\n\n${buildUserPrompt(
-        request.question,
-        request.subject,
-        request.answerMode
-      )}`,
-    });
-
+    if (!apiKey) throw new ProviderError("Gemini API key is not configured.", 503);
+    const model = process.env.GEMINI_MODEL || "gemini-3.6-flash";
+    const parts = request.imageBase64
+      ? [{ text: request.prompt }, { inlineData: {
+        mimeType: request.imageMediaType ?? "image/jpeg", data: request.imageBase64,
+      } }]
+      : [{ text: request.prompt }];
     try {
-      const res = await fetch(url, {
+      const response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
+        signal: request.signal,
         body: JSON.stringify({
-          contents: [{ parts }],
-          generationConfig: {
-            temperature: 0.2,
-            responseMimeType: "application/json",
-            maxOutputTokens: 8192,
-          },
+          systemInstruction: { parts: [{ text: request.system }] },
+          contents: [{ role: "user", parts }],
+          generationConfig: { responseMimeType: "application/json", maxOutputTokens: request.maxTokens },
         }),
       });
-
-      if (!res.ok) {
-        const errorText = await res.text();
-        console.error("Gemini API error:", res.status, errorText);
-        return generateAutonomousAnswer(request);
+      if (!response.ok) {
+        await response.body?.cancel();
+        throw providerHttpError(this.label, response.status);
       }
-
-      const data = await res.json();
-      const candidateText = data.candidates?.[0]?.content?.parts?.[0]?.text;
-      if (!candidateText) {
-        return generateAutonomousAnswer(request);
+      const data = await response.json();
+      const candidate = data.candidates?.[0];
+      if (data.promptFeedback?.blockReason || ["SAFETY", "PROHIBITED_CONTENT"].includes(candidate?.finishReason)) {
+        throw new ProviderError("Gemini could not answer this request. Try rephrasing the question.", 422);
       }
-
-      const jsonStr = extractJSON(candidateText.trim());
-      const parsed = JSON.parse(jsonStr);
-      const validated = AIResponseSchema.safeParse(parsed);
-
-      if (!validated.success) {
-        console.warn("Gemini validation warning:", validated.error);
-        return generateAutonomousAnswer(request);
-      }
-
-      return {
-        subject: validated.data.subject,
-        title: validated.data.title,
-        answerMode: validated.data.answerMode,
-        blocks: validated.data.blocks as NotebookBlock[],
-        isDemo: false,
-      };
-    } catch (err) {
-      console.error("Gemini request failed:", err);
-      return generateAutonomousAnswer(request);
+      const reply = Array.isArray(candidate?.content?.parts) ? candidate.content.parts : [];
+      const text = reply
+        .filter((part: { thought?: boolean; text?: string }) => !part.thought && typeof part.text === "string")
+        .map((part: { text: string }) => part.text).join("");
+      return { text, truncated: candidate?.finishReason === "MAX_TOKENS" };
+    } catch (error) {
+      throw providerConnectionError(this.label, error, request.signal);
     }
   }
-}
-
-function extractJSON(text: string): string {
-  const start = text.indexOf("{");
-  const end = text.lastIndexOf("}");
-  if (start === -1 || end === -1) {
-    throw new SyntaxError("No JSON found");
-  }
-  return text.slice(start, end + 1);
 }

@@ -136,6 +136,7 @@ export interface DiagramBlock {
   diagramType: string; // "chloroplast", "cell", "circuit", etc.
   title?: string;
   description?: string;
+  drawing?: import("@/lib/validation/diagram").DiagramDrawing;
   id?: string;
 }
 
@@ -145,9 +146,12 @@ export interface GraphBlock {
   title?: string;
   data: {
     labels?: string[];
+    xLabel?: string;
+    yLabel?: string;
     datasets: {
       label: string;
       data: number[];
+      xValues?: number[];
       color?: string;
     }[];
   };

@@ -5,14 +5,15 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { getAIProvider } from "@/lib/ai/provider";
-import { ProviderError } from "@/lib/ai/openai";
+import { ProviderError } from "@/lib/ai/model";
+import { generateNotebook } from "@/lib/ai/engine";
 import { buildFollowUpRequest } from "@/lib/ai/followUp";
 import { NotebookBlockSchema } from "@/lib/validation/schemas";
 import { FollowUpAction } from "@/types/ai";
 
 const RequestSchema = z.object({
   action: z.string().min(1),
-  question: z.string().min(1).max(10000),
+  question: z.string().trim().min(1).max(10000),
   subject: z.enum([
     "mathematics", "physics", "chemistry", "biology",
     "computer_science", "economics", "history", "general",
@@ -51,7 +52,7 @@ export async function POST(req: NextRequest) {
     const customKey = req.headers.get("x-api-key") || undefined;
 
     const provider = getAIProvider(customProvider, customKey);
-    const response = await provider.generate(request);
+    const response = await generateNotebook(provider, request, req.signal);
 
     return NextResponse.json(response);
   } catch (error) {

@@ -13,6 +13,10 @@ export interface GenerateRequest {
   imageBase64?: string;
   imageMediaType?: ImageMediaType;
   context?: string;
+  followUp?: {
+    instruction: string;
+    studentAnswer?: string;
+  };
   checkAnswer?: {
     studentAnswer: string;
   };
@@ -51,8 +55,3 @@ export type FollowUpAction =
   | "give_example"
   | "another_method"
   | "check_answer";
-
-export interface AIProvider {
-  generate(request: GenerateRequest): Promise<AIResponse>;
-  isConfigured(): boolean;
-}

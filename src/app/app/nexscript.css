@@ -70,7 +70,7 @@
 .nx-actions button:disabled { opacity: .55; }
 .nx-settings [role="status"], .nx-wizard [role="status"] { font-size: .77rem; color: var(--text-secondary); }
 
-.studio [data-nx-mode] .notebook-paper { --paper-ink: var(--nx-ink); --ink-soft: var(--nx-ink); }
+.studio :is([data-nx-mode], [data-paper-ink]) .notebook-paper { --paper-ink: var(--nx-ink); --ink-soft: var(--nx-ink); }
 .studio [data-nx-mode] .nx-note-content :is(.nb-paragraph, .nb-list li) {
   font-size: var(--nx-size);
   line-height: var(--nx-line);
@@ -155,7 +155,7 @@
   resize: vertical;
 }
 
-.studio [data-nx-mode] .nx-note-content :is(h2, h3, blockquote, td, th):not(:is(pre *, code *, .katex *)) { color: var(--nx-ink); }
+.studio :is([data-nx-mode], [data-paper-ink]) .nx-note-content :is(h2, h3, blockquote, td, th):not(:is(pre *, code *, .katex *)) { color: var(--nx-ink); }
 .studio [data-nx-mode="handwritten"] .notebook-paper h1 { font-size: clamp(2rem, 6vw, calc(var(--nx-size) * 2.9)); }
 .studio [data-nx-personal="true"] .notebook-paper h1 { line-height: 1.12; letter-spacing: normal; }
 .studio [data-nx-mode="handwritten"] .nx-note-content .nb-heading { font-size: calc(var(--nx-size) * 1.35); line-height: var(--nx-line); }
